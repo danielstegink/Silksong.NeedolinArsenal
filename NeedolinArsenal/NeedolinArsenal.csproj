@@ -13,9 +13,6 @@
     <AnalysisMode>recommended</AnalysisMode>
     <!-- Ignore warning about processor architecture mismatch with PlayMaker ConditionalExpression -->
     <NoWarn>$(NoWarn);MSB3270</NoWarn>
-    <RestorePackagesWithLockFile>True</RestorePackagesWithLockFile>
-    <!-- CI environment variable is automatically set by GitHub actions -->
-    <RestoreLockedMode Condition="'$(CI)' == 'true'">True</RestoreLockedMode>
     <!--Allow access of private members at runtime.-->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!--Shortens and anonymizes paths in debug symbols relative to the project directory. Breakpoints will not work, however.-->
@@ -25,23 +22,20 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description></Description>
     <RepositoryUrl></RepositoryUrl>
-    <!--<DllPath>..\..\..\..\..\..\..\Program Files (x86)\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed</DllPath>-->
+    <!--<DllPath>C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight Silksong\Hollow Knight Silksong_Data\Managed</DllPath>-->
   </PropertyGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\*" />
-  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="BepInEx.Analyzers" Version="1.0.8" PrivateAssets="all" />
     <PackageReference Include="BepInEx.Core" Version="5.4.21" />
     <PackageReference Include="HarmonyX" Version="2.9.0" />
     <PackageReference Include="Hamunii.BepInEx.AutoPlugin" Version="2.1.0" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.25.0" PrivateAssets="all" />
-    <PackageReference Include="Silksong.AssetHelper" Version="1.1.1" />
+    <PackageReference Include="Silksong.AssetHelper" Version="1.3.3" />
   </ItemGroup>
   <ItemGroup Condition="'$(DllPath)' == ''">
     <PackageReference Include="Silksong.GameLibs" Version="*-*" Publicize="false" />
     <PackageReference Include="UnityEngine.Modules" Version="6000.0.50" IncludeAssets="compile" Publicize="false" />
-    <PackageReference Include="DanielSteginkUtils" Version="4.1.1" />
+    <PackageReference Include="DanielSteginkUtils" Version="5.0.0" />
   </ItemGroup>
   <ItemGroup Condition="'$(DllPath)' != ''">
     <Reference Include="Assembly-CSharp">
@@ -65,9 +59,6 @@
     <Reference Include="UnityEngine.AssetBundleModule">
       <HintPath>$(DllPath)\UnityEngine.AssetBundleModule.dll</HintPath>
     </Reference>
-    <Reference Include="DanielSteginkUtils">
-      <HintPath>..\..\..\..\..\AppData\Roaming\r2modmanPlus-local\HollowKnightSilksong\profiles\Default\BepInEx\plugins\danielstegink-DanielSteginkUtils\DanielSteginkUtils.dll</HintPath>
-    </Reference>
   </ItemGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="True" PackagePath="README.md" Link="Deployment\README.md" />
@@ -84,15 +75,18 @@
     <ItemGroup>
       <Binaries Include="$(TargetPath)" LocalDir="/" PackDir="/" />
       <Binaries Include="$(TargetDir)/$(TargetName).pdb" LocalDir="/" PackDir="/" />
-      <Binaries Include="$(ProjectDir)/../languages/*.json" LocalDir="/languages" PackDir="languages" />
+      <Assets Include="Resources/music" LocalDir="Resources" PackDir="assets" />
+      <Assets Include="Resources/music" PackDir="/plugins/assets/" />
     </ItemGroup>
     <PropertyGroup>
       <ThunderstoreDir>$(ProjectDir)/../thunderstore</ThunderstoreDir>
     </PropertyGroup>
     <Copy SourceFiles="@(Binaries)" DestinationFolder="$(SilksongFolder)/BepInEx/plugins/danielstegink-$(AssemblyTitle)/%(Binaries.LocalDir)" Condition="'$(SilksongFolder)' != '' And Exists('$(SilksongFolder)')" />
+    <Copy SourceFiles="@(Assets)" DestinationFolder="$(SilksongFolder)/BepInEx/plugins/danielstegink-$(AssemblyTitle)/%(Assets.LocalDir)" Condition="'$(SilksongFolder)' != '' And Exists('$(SilksongFolder)')" />
     <RemoveDir Directories="$(ThunderstoreDir)/temp;$(ThunderstoreDir)/dist" />
     <MakeDir Directories="$(ThunderstoreDir)/temp" />
     <Copy SourceFiles="@(Binaries)" DestinationFolder="$(ThunderstoreDir)/temp/%(Binaries.PackDir)" />
+    <Copy SourceFiles="@(Assets)" DestinationFolder="$(ThunderstoreDir)/temp/%(Assets.PackDir)" />
     <Exec Command="dotnet tool restore" />
     <Exec Command="dotnet tcli build --config-path &quot;$(ThunderstoreDir)/thunderstore.toml&quot; --package-name &quot;$(AssemblyTitle)&quot; --package-version $(Version)" StandardOutputImportance="High" StandardErrorImportance="High" />
   </Target>

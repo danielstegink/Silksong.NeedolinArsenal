@@ -1,8 +1,7 @@
 using BepInEx;
-using DanielSteginkUtils.ExternalFiles;
 using HarmonyLib;
 using NeedolinArsenal.Helpers;
-using Silksong.AssetHelper.ManagedAssets;
+using Silksong.AssetHelper;
 using System.Reflection;
 using UnityEngine;
 
@@ -10,7 +9,7 @@ namespace NeedolinArsenal;
 
 [BepInAutoPlugin(id: "io.github.danielstegink.needolinarsenal")]
 [BepInDependency("io.github.danielstegink.customneedolin", BepInDependency.DependencyFlags.SoftDependency)]
-[BepInDependency("org.silksong-modding.assethelper")]
+[BepInDependency(AssetHelperPlugin.Id)]
 public partial class NeedolinArsenal : BaseUnityPlugin
 {
     internal static NeedolinArsenal Instance { get; private set; }
@@ -20,28 +19,35 @@ public partial class NeedolinArsenal : BaseUnityPlugin
         // Put your initialization logic here
         Instance = this;
 
+        // Load asset bundle
+        string localPath = Assembly.GetExecutingAssembly().Location;
+        string parentFolder = new System.IO.FileInfo(localPath).DirectoryName;
+        AssetBundle musicBundle = AssetBundle.LoadFromFile(System.IO.Path.Combine(parentFolder, "assets/music"));
+
+        // Load music files as AudioClips
+        MusicToolHelper.shamisenClip = musicBundle.LoadAsset<AudioClip>("Sakura (Zambolino)");
+        MusicToolHelper.countryClip = musicBundle.LoadAsset<AudioClip>("Desert West (Dagored)");
+        MusicToolHelper.jazzClip = musicBundle.LoadAsset<AudioClip>("At Ease (Hazelwood)");
+        MusicToolHelper.metalClip = musicBundle.LoadAsset<AudioClip>("Leader (Zambolino)");
+        if (MusicToolHelper.shamisenClip == null)
+        {
+            Log("Audio clips not loaded successfully");
+            return;
+        }
+
+        // Load assets from in-game bundles
+        AssetManager.RequestAssets();
+
+        // Load Harmony Patches
         Harmony harmony = new Harmony(Id);
         harmony.PatchAll();
 
-        // Load music files as AudioClips
-        Assembly assembly = Assembly.GetExecutingAssembly();
-        MusicToolHelper.shimasenClip = GetAudioClip.GetAudioClipFromAssembly(assembly, "NeedolinArsenal.Resources.Sakura (Zambolino).wav");
-        MusicToolHelper.countryClip = GetAudioClip.GetAudioClipFromAssembly(assembly, "NeedolinArsenal.Resources.Desert West (Dagored).wav");
-        MusicToolHelper.jazzClip = GetAudioClip.GetAudioClipFromAssembly(assembly, "NeedolinArsenal.Resources.At Ease (Hazelwood).wav");
-        MusicToolHelper.metalClip = GetAudioClip.GetAudioClipFromAssembly(assembly, "NeedolinArsenal.Resources.Leader (Zambolino).wav");
-        if (MusicToolHelper.shimasenClip == null)
-        {
-            Log("Audio clips not loaded successfully");
-        }
+        Log($"Plugin {Name} ({Id}) has loaded!");
+    }
 
-        ArsenalEffects.needlePrefab = ManagedAsset<GameObject>.FromNonSceneAsset("Assets/Prefabs/Hornet Enemies/Pinstress CrossSlash.prefab", 
-                                                                                    "localpoolprefabs_assets_areaswamp.bundle");
-        ArsenalEffects.trobbioPrefab = ManagedAsset<GameObject>.FromNonSceneAsset("Assets/Prefabs/Heroes/Effects/hero_dazzle_flash.prefab",
-                                                                                    "localpoolprefabs_assets_shared.bundle");
-        MusicToolHelper.trobbioAsset = ManagedAsset<AudioClip>.FromNonSceneAsset("Assets/Audio/HornetMusic/Battle/H144-71 WIP Trobbio.wav",
-                                                                                    "sfxstatic_assets_trobbio.bundle");
-
-        Logger.LogInfo($"Plugin {Name} ({Id}) has loaded!");
+    void OnDestroy()
+    {
+        AssetManager.Unload();
     }
 
     /// <summary>

@@ -1,4 +1,8 @@
 # Changelog
+# 3.0.0
+- New tool synergies: Volt Filament, Curveclaw, Curvesickle, Fractured Mask
+- Audio clips moved from embedded resources to asset bundle
+
 ## 2.0.0
 - New tool synergy: Claw Mirror(s)
 - AssetBundle loader replaced with AssetHelper

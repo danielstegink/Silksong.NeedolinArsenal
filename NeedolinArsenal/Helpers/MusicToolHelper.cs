@@ -15,6 +15,8 @@ namespace NeedolinArsenal.Helpers
         PinBadge,
         Trobbio1,
         Trobbio2,
+        Curveclaw,
+        Curvesickle
     }
 
     public static class MusicToolHelper
@@ -41,19 +43,19 @@ namespace NeedolinArsenal.Helpers
         public static AudioClip? jazzClip;
 
         /// <summary>
-        /// Shimasen music clip; played when Pin Badge chosen
+        /// Shamisen music clip; played when Pin Badge chosen
         /// </summary>
-        public static AudioClip? shimasenClip;
-
-        /// <summary>
-        /// Stores the Trobbio OST
-        /// </summary>
-        internal static ManagedAsset<AudioClip>? trobbioAsset;
+        public static AudioClip? shamisenClip;
 
         /// <summary>
         /// Trobbio music clip; played when Claw Mirror(s) chosen
         /// </summary>
         internal static AudioClip? trobbioClip;
+
+        /// <summary>
+        /// Karmelita music clip; played when Curveclaw/Curvesickle chosen
+        /// </summary>
+        internal static AudioClip? karmelitaClip;
         #endregion
 
         /// <summary>
@@ -94,6 +96,16 @@ namespace NeedolinArsenal.Helpers
                 musicTools.Add(MusicTool.Trobbio2);
             }
 
+            if (equippedTools.Contains("Curve Claws"))
+            {
+                musicTools.Add(MusicTool.Curveclaw);
+            }
+
+            if (equippedTools.Contains("Curve Claws Upgraded"))
+            {
+                musicTools.Add(MusicTool.Curvesickle);
+            }
+
             return musicTools;
         }
 
@@ -111,7 +123,9 @@ namespace NeedolinArsenal.Helpers
                 MusicTool.Lifeblood => jazzClip,
                 MusicTool.Trobbio1 => trobbioClip,
                 MusicTool.Trobbio2 => trobbioClip,
-                _ => shimasenClip
+                MusicTool.Curveclaw => karmelitaClip,
+                MusicTool.Curvesickle => karmelitaClip,
+                _ => shamisenClip
             };
         }
     }

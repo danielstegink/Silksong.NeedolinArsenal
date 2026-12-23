@@ -10,6 +10,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
+using static TeamCherry.DebugMenu.DebugMenu;
 
 namespace NeedolinArsenal.Helpers
 {
@@ -30,16 +31,6 @@ namespace NeedolinArsenal.Helpers
         /// Stores the Voltvessel beam prefab for ease of reference
         /// </summary>
         private static GameObject? beamPrefab;
-
-        /// <summary>
-        /// Stores the Pinstress X-strike prefab for ease of reference
-        /// </summary>
-        internal static ManagedAsset<GameObject>? needlePrefab;
-
-        /// <summary>
-        /// Store the Claw Mirror(s) explosion for ease of reference
-        /// </summary>
-        internal static ManagedAsset<GameObject>? trobbioPrefab;
         #endregion
 
         /// <summary>
@@ -98,9 +89,18 @@ namespace NeedolinArsenal.Helpers
                             case MusicTool.PinBadge:
                                 GameManager.instance.StartCoroutine(SpawnNeedleStrike());
                                 break;
+                            // Claw Mirror(s) - Produce a Claw Mirror effect to damage nearby enemies
                             case MusicTool.Trobbio1:
                             case MusicTool.Trobbio2:
                                 GameManager.instance.StartCoroutine(SpawnFireworks());
+                                break;
+                            // Curveclaw - Throw a Curveclaw at nearby enemies
+                            case MusicTool.Curveclaw:
+                                SpawnCurveclaw(false);
+                                break;
+                            // Curvesickle - Throw a Curvesickle at nearby enemies
+                            case MusicTool.Curvesickle:
+                                SpawnCurveclaw(true);
                                 break;
                             default: // Null
                                 break;
@@ -137,6 +137,8 @@ namespace NeedolinArsenal.Helpers
                 case MusicTool.Trobbio1:
                     return 2000;
                 case MusicTool.Lantern:
+                case MusicTool.Curveclaw:
+                case MusicTool.Curvesickle:
                     return 1500;
                 default:
                     return 1000;
@@ -173,6 +175,7 @@ namespace NeedolinArsenal.Helpers
                 FsmState explodeState = rodFsm.Fsm.GetState("Explode");
                 SpawnObjectFromGlobalPool action2 = (SpawnObjectFromGlobalPool)explodeState.Actions[0];
                 beamPrefab = action2.gameObject.Value;
+                beamPrefab.name = "NeedolinArsenal.VoltvesselBeam";
             }
 
             // Randomly spawn the beam in 1 of 5 locations
@@ -212,20 +215,18 @@ namespace NeedolinArsenal.Helpers
         /// </summary>
         private static IEnumerator SpawnNeedleStrike()
         {
-            // Verify the prefab is not null
-            if (needlePrefab == null)
+            // Verify the asset is not null
+            if (!AssetManager.gameObjects.ContainsKey("pinstress"))
             {
-                NeedolinArsenal.Instance.Log($"Cross Slash prefab not stored");
+                NeedolinArsenal.Instance.Log("Cross Slash asset not stored");
                 yield break;
             }
 
-            // Load the prefab
-            needlePrefab.Load();
-            yield return needlePrefab.Handle;
-            if (needlePrefab.Handle.OperationException != null)
+            // Load the asset
+            ManagedAsset<GameObject> needlePrefab = AssetManager.gameObjects["pinstress"];
+            if (!needlePrefab.HasBeenLoaded)
             {
-                NeedolinArsenal.Instance.Log($"Error loading asset: {needlePrefab.Handle.OperationException}");
-                yield break;
+                yield return needlePrefab!.Load();
             }
 
             // Get a list of enemies within range
@@ -258,20 +259,18 @@ namespace NeedolinArsenal.Helpers
         /// </summary>
         private static IEnumerator SpawnFireworks()
         {
-            // Verify the prefab is not null
-            if (trobbioPrefab == null)
+            // Verify the asset is not null
+            if (!AssetManager.gameObjects.ContainsKey("mirror"))
             {
-                NeedolinArsenal.Instance.Log($"Trobbio prefab not stored");
+                NeedolinArsenal.Instance.Log("Mirror asset not stored");
                 yield break;
             }
 
-            // Load the prefab
-            trobbioPrefab.Load();
-            yield return trobbioPrefab.Handle;
-            if (trobbioPrefab.Handle.OperationException != null)
+            // Load the asset
+            ManagedAsset<GameObject> mirrorPrefab = AssetManager.gameObjects["mirror"];
+            if (!mirrorPrefab.HasBeenLoaded)
             {
-                NeedolinArsenal.Instance.Log($"Error loading asset: {trobbioPrefab.Handle.OperationException}");
-                yield break;
+                yield return mirrorPrefab!.Load();
             }
 
             // Get a list of enemies within range
@@ -280,7 +279,7 @@ namespace NeedolinArsenal.Helpers
             {
                 // Spawn on a random enemy's location
                 Transform transform = nearbyEnemies.GetRandomElement().transform;
-                GameObject tempNeedle = trobbioPrefab.InstantiateAsset();
+                GameObject tempNeedle = mirrorPrefab.InstantiateAsset();
                 tempNeedle.name = "NeedolinArsenal.TrobbioFirework";
                 tempNeedle.transform.SetPositionX(transform.position.x);
                 tempNeedle.transform.SetPositionY(transform.position.y);
@@ -291,6 +290,45 @@ namespace NeedolinArsenal.Helpers
                 GameObject damager = trobbioFlash.transform.Find("hero_dazzle_flash_damager").gameObject;
                 DamageEnemies damageEnemies = damager.GetComponent<DamageEnemies>();
                 damageEnemies.damageDealt /= 2;
+            }
+        }
+
+        /// <summary>
+        /// Curveclaw/sickle throws the given tool
+        /// </summary>
+        /// <param name="isUpgraded"></param>
+        private static void SpawnCurveclaw(bool isUpgraded)
+        {
+            // Get a list of enemies within range
+            List<GameObject> nearbyEnemies = GetEnemy.GetEnemies(15f);
+            if (nearbyEnemies.Count > 0)
+            {
+                // Pick enemy at random
+                Transform enemyTransform = nearbyEnemies.GetRandomElement().transform;
+
+                // Get tool
+                ToolItem tool = ToolItemManager.GetToolByName("Curve Claws");
+                if (isUpgraded)
+                {
+                    tool = ToolItemManager.GetToolByName("Curve Claws Upgraded");
+                }
+
+                // Throw tool
+                Transform heroTransform = HeroController.instance.transform;
+                GameObject attack = tool.Usage.ThrowPrefab.Spawn(heroTransform.TransformPoint(Vector3.zero));
+                attack.name = "NeedolinArsenal.CurveAttack";
+
+                // Set tool direction
+                bool goingLeft = attack.transform.localScale.x < 0;
+                bool throwLeft = enemyTransform.GetPositionX() < heroTransform.GetPositionX();
+                //NeedolinArsenal.Instance.Log($"Attack going left: {goingLeft}. Attack should go left: {throwLeft}");
+                if (throwLeft != goingLeft)
+                {
+                    //NeedolinArsenal.Instance.Log("Flipping attack");
+                    Vector3 scale = attack.transform.localScale;
+                    scale.x *= -1f;
+                    attack.transform.localScale = scale;
+                }
             }
         }
         #endregion

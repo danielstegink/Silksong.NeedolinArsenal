@@ -12,7 +12,8 @@ and then play its assigned music clip and apply its
 designated effect:
 - Voltvessels wrap the Silk in lightning, causing the
 Needolin to play rock music and spawn lightning bolts 
-around Hornet like Trobbio fireworks.
+around Hornet like Trobbio pyrotechnics.
+	- Volt Filament increases damage dealt
 - Plasmium Phial coats the Silk in plasmium, causing 
 the Needolin to play jazz music and regenerate 
 lifeblood.
@@ -20,11 +21,16 @@ lifeblood.
 the Needolin to play country music and spawn wisps 
 when enemies are nearby.
 - Pin Badge sharpens the Silk into blades, causing the
-Needolin to play traditional Japanese shamisen music 
+Needolin to play Japanese shamisen music 
 and spawn Cross Slashes on nearby enemies.
 - Claw Mirror(s) reflects light off the Silk, causing the
 Needolin to play Trobbio's OST and produce fireworks on
 nearby enemies.
+- Curveclaw echoes the song of the Skarrs to Hornet, 
+causing her to play Karmelita's OST while instinctively 
+throwing Curveclaws.
+	- Curvesickle has the same effect, but throws Curvesickles instead
+	- Fractured Mask increases damage dealt by both
 - Spider Strings reduces the cooldown of Needolin 
 Arsenal, allowing the above effects to occur more 
 frequently.

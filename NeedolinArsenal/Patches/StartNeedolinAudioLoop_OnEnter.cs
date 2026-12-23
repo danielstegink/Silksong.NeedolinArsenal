@@ -1,10 +1,11 @@
 ﻿using DanielSteginkUtils.Helpers;
 using HarmonyLib;
 using HutongGames.PlayMaker.Actions;
+using NeedolinArsenal.Helpers;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace NeedolinArsenal.Helpers
+namespace NeedolinArsenal.Patches
 {
     [HarmonyPatch(typeof(StartNeedolinAudioLoop), "OnEnter")]
     public static class StartNeedolinAudioLoop_OnEnter
@@ -23,6 +24,7 @@ namespace NeedolinArsenal.Helpers
 
             // Get a list of equipped music tools
             List<string> equippedTools = GetTools.GetEquippedTools();
+            //NeedolinArsenal.Instance.Log($"Equipped tools: {string.Join(", ", equippedTools)}");
             List<MusicTool> musicTools = MusicToolHelper.GetMusicTools(equippedTools);
 
             // If none of them are equipped, reset to default

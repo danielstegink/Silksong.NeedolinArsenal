@@ -1,10 +1,13 @@
 ﻿using HarmonyLib;
 using HutongGames.PlayMaker;
+using HutongGames.PlayMaker.Actions;
+using NeedolinArsenal.Helpers;
 using Silksong.AssetHelper.ManagedAssets;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEngine;
 
-namespace NeedolinArsenal.Helpers
+namespace NeedolinArsenal.Patches
 {
     [HarmonyPatch(typeof(FsmState), "OnEnter")]
     public static class FsmState_OnEnter
@@ -12,10 +15,17 @@ namespace NeedolinArsenal.Helpers
         [HarmonyPostfix]
         public static void Postfix(FsmState __instance)
         {
-            if (__instance.name.Equals("Try Needolin") &&
-                MusicToolHelper.trobbioClip == null)
+            if (__instance.name.Equals("Try Needolin"))
             {
-                GameManager.instance.StartCoroutine(LoadTrobbioMusic());
+                if (MusicToolHelper.trobbioClip == null)
+                {
+                    GameManager.instance.StartCoroutine(LoadTrobbioMusic());
+                }
+
+                if (MusicToolHelper.karmelitaClip == null)
+                {
+                    GameManager.instance.StartCoroutine(LoadKarmelitaMusic());
+                }
             }
 
             // If we stop playing the regular Needolin, stop the arsenal
@@ -40,23 +50,46 @@ namespace NeedolinArsenal.Helpers
         /// <returns></returns>
         private static IEnumerator LoadTrobbioMusic()
         {
-            // Verify the prefab is not null
-            if (MusicToolHelper.trobbioAsset == null)
+            // Verify the asset is not null
+            if (!AssetManager.audioClips.ContainsKey("trobbio"))
             {
-                NeedolinArsenal.Instance.Log($"Trobbio prefab not stored");
+                NeedolinArsenal.Instance.Log("Trobbio asset not stored");
                 yield break;
             }
 
-            // Load the prefab
-            MusicToolHelper.trobbioAsset.Load();
-            yield return MusicToolHelper.trobbioAsset.Handle;
-            if (MusicToolHelper.trobbioAsset.Handle.OperationException != null)
+            // Load the asset
+            ManagedAsset<AudioClip> trobbioPrefab = AssetManager.audioClips["trobbio"];
+            if (!trobbioPrefab.HasBeenLoaded)
             {
-                NeedolinArsenal.Instance.Log($"Error loading asset: {MusicToolHelper.trobbioAsset.Handle.OperationException}");
+                yield return trobbioPrefab!.Load();
+            }
+
+            MusicToolHelper.trobbioClip = trobbioPrefab.InstantiateAsset();
+        }
+
+        /// <summary>
+        /// Loads Karmelita's OST via AssetHelper
+        /// </summary>
+        /// <returns></returns>
+        private static IEnumerator LoadKarmelitaMusic()
+        {
+            // Verify the asset is not null
+            if (!AssetManager.musicCues.ContainsKey("karmelita"))
+            {
+                NeedolinArsenal.Instance.Log("Karmelita asset not stored");
                 yield break;
             }
 
-            MusicToolHelper.trobbioClip = MusicToolHelper.trobbioAsset.InstantiateAsset();
+            // Load the asset
+            ManagedAsset<MusicCue> karmelitaPrefab = AssetManager.musicCues["karmelita"];
+            if (!karmelitaPrefab.HasBeenLoaded)
+            {
+                yield return karmelitaPrefab!.Load();
+            }
+
+            MusicCue karmelitaBgm = karmelitaPrefab.InstantiateAsset();
+            //AudioSource audioSource = karmelitaBgm.GetComponent<AudioSource>();
+            MusicToolHelper.karmelitaClip = karmelitaBgm.channelInfos[0].clip;
         }
 
         /// <summary>
